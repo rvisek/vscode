@@ -76,6 +76,7 @@ export abstract class Part extends Component implements ISerializableView {
 	 */
 	create(parent: HTMLElement, options?: object): void {
 		this.parent = parent;
+		this.element = parent; // Set the element property for ISerializableView
 		this.titleArea = this.createTitleArea(parent, options);
 		this.contentArea = this.createContentArea(parent, options);
 

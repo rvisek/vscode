@@ -320,6 +320,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		this.statusBarService = accessor.get(IStatusbarService);
 		accessor.get(IBannerService);
 
+
+
 		// Listeners
 		this.registerLayoutListeners();
 
@@ -1481,7 +1483,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	protected createWorkbenchLayout(): void {
 		const titleBar = this.getPart(Parts.TITLEBAR_PART);
 		const bannerPart = this.getPart(Parts.BANNER_PART);
-		const editorPart = this.getPart(Parts.EDITOR_PART);
+		const canvasPart = this.getPart(Parts.CANVAS_PART);
 		const activityBar = this.getPart(Parts.ACTIVITYBAR_PART);
 		const panelPart = this.getPart(Parts.PANEL_PART);
 		const auxiliaryBarPart = this.getPart(Parts.AUXILIARYBAR_PART);
@@ -1493,7 +1495,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		this.bannerPartView = bannerPart;
 		this.sideBarPartView = sideBar;
 		this.activityBarPartView = activityBar;
-		this.editorPartView = editorPart;
+		this.editorPartView = canvasPart;
 		this.panelPartView = panelPart;
 		this.auxiliaryBarPartView = auxiliaryBarPart;
 		this.statusBarPartView = statusBar;
@@ -1502,7 +1504,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			[Parts.ACTIVITYBAR_PART]: this.activityBarPartView,
 			[Parts.BANNER_PART]: this.bannerPartView,
 			[Parts.TITLEBAR_PART]: this.titleBarPartView,
-			[Parts.EDITOR_PART]: this.editorPartView,
+			[Parts.CANVAS_PART]: this.editorPartView,
+			[Parts.EDITOR_PART]: this.editorPartView, // Backward compatibility
 			[Parts.PANEL_PART]: this.panelPartView,
 			[Parts.SIDEBAR_PART]: this.sideBarPartView,
 			[Parts.STATUSBAR_PART]: this.statusBarPartView,
@@ -1521,15 +1524,15 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		this.workbenchGrid = workbenchGrid;
 		this.workbenchGrid.edgeSnapping = this.state.runtime.mainWindowFullscreen;
 
-		for (const part of [titleBar, editorPart, activityBar, panelPart, sideBar, statusBar, auxiliaryBarPart, bannerPart]) {
-			this._register(part.onDidVisibilityChange((visible) => {
+		for (const part of [titleBar, canvasPart, activityBar, panelPart, sideBar, statusBar, auxiliaryBarPart, bannerPart]) {
+			this._register(part.onDidVisibilityChange((visible: boolean) => {
 				if (part === sideBar) {
 					this.setSideBarHidden(!visible, true);
 				} else if (part === panelPart) {
 					this.setPanelHidden(!visible, true);
 				} else if (part === auxiliaryBarPart) {
 					this.setAuxiliaryBarHidden(!visible, true);
-				} else if (part === editorPart) {
+				} else if (part === canvasPart) {
 					this.setEditorHidden(!visible, true);
 				}
 				this._onDidChangePartVisibility.fire();
@@ -2374,7 +2377,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		const editorNode: ISerializedLeafNode = {
 			type: 'leaf',
-			data: { type: Parts.EDITOR_PART },
+			data: { type: Parts.CANVAS_PART },
 			size: 0, // Update based on sibling sizes
 			visible: !this.stateModel.getRuntimeValue(LayoutStateKeys.EDITOR_HIDDEN)
 		};

@@ -40,6 +40,8 @@ import { InstantiationService } from '../../platform/instantiation/common/instan
 import { Layout } from './layout.js';
 import { IHostService } from '../services/host/browser/host.js';
 import { IDialogService } from '../../platform/dialogs/common/dialogs.js';
+import { CanvasPart } from './parts/canvas/canvasPart.js';
+
 import { mainWindow } from '../../base/browser/window.js';
 import { PixelRatio } from '../../base/browser/pixelRatio.js';
 import { IHoverService, WorkbenchHoverDelegate } from '../../platform/hover/browser/hover.js';
@@ -332,13 +334,15 @@ export class Workbench extends Layout {
 		// Warm up font cache information before building up too many dom elements
 		this.restoreFontInfo(storageService, configurationService);
 
+		// Create Canvas Part first (since it replaces the editor part)
+		const canvasPart = this.createCanvasPart(instantiationService);
+
 		// Create Parts
-		for (const { id, role, classes, options } of [
+		for (const { id, role, classes } of [
 			{ id: Parts.TITLEBAR_PART, role: 'none', classes: ['titlebar'] },
 			{ id: Parts.BANNER_PART, role: 'banner', classes: ['banner'] },
 			{ id: Parts.ACTIVITYBAR_PART, role: 'none', classes: ['activitybar', this.getSideBarPosition() === Position.LEFT ? 'left' : 'right'] }, // Use role 'none' for some parts to make screen readers less chatty #114892
 			{ id: Parts.SIDEBAR_PART, role: 'none', classes: ['sidebar', this.getSideBarPosition() === Position.LEFT ? 'left' : 'right'] },
-			{ id: Parts.EDITOR_PART, role: 'main', classes: ['editor'], options: { restorePreviousState: this.willRestoreEditors() } },
 			{ id: Parts.PANEL_PART, role: 'none', classes: ['panel', 'basepanel', positionToString(this.getPanelPosition())] },
 			{ id: Parts.AUXILIARYBAR_PART, role: 'none', classes: ['auxiliarybar', 'basepanel', this.getSideBarPosition() === Position.LEFT ? 'right' : 'left'] },
 			{ id: Parts.STATUSBAR_PART, role: 'status', classes: ['statusbar'] }
@@ -346,9 +350,15 @@ export class Workbench extends Layout {
 			const partContainer = this.createPart(id, role, classes);
 
 			mark(`code/willCreatePart/${id}`);
-			this.getPart(id).create(partContainer, options);
+			this.getPart(id).create(partContainer);
 			mark(`code/didCreatePart/${id}`);
 		}
+
+		// Create Canvas Part container and initialize it
+		const canvasPartContainer = this.createPart(Parts.CANVAS_PART, 'main', ['canvas']);
+		mark(`code/willCreatePart/${Parts.CANVAS_PART}`);
+		canvasPart.create(canvasPartContainer, { restorePreviousState: this.willRestoreEditors() });
+		mark(`code/didCreatePart/${Parts.CANVAS_PART}`);
 
 		// Notification Handlers
 		this.createNotificationsHandlers(instantiationService, notificationService);
@@ -367,6 +377,12 @@ export class Workbench extends Layout {
 		}
 
 		return part;
+	}
+
+	private createCanvasPart(instantiationService: IInstantiationService): CanvasPart {
+		const canvasPart = instantiationService.createInstance(CanvasPart);
+		this.registerPart(canvasPart);
+		return canvasPart;
 	}
 
 	private createNotificationsHandlers(instantiationService: IInstantiationService, notificationService: NotificationService): void {
